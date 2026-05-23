@@ -6,96 +6,116 @@ This file provides guidance to AI assistants (Claude Code and similar tools) wor
 
 **Name:** claude-test
 **Owner:** zhonglingqi50-star
-**Purpose:** A test/sandbox repository for experimenting with Claude Code workflows, AI-assisted development, and GitHub integrations.
+**Purpose:** A sandbox for experimenting with Claude Code workflows. Contains a small Python CLI task manager as a realistic practice project.
 
-This repository is currently in its initial state. As code is added, update this file to reflect the actual project structure, stack, and conventions.
-
-## Repository Structure
+## Project Structure
 
 ```
 claude-test/
-├── CLAUDE.md          # This file — AI assistant guidance
-└── (project files)    # To be added as the project evolves
+├── CLAUDE.md               # This file — AI assistant guidance
+├── pyproject.toml          # Project metadata, ruff & pytest config
+├── .gitignore
+├── src/
+│   └── tasks/
+│       ├── __init__.py
+│       ├── core.py         # Pure business logic (add/list/complete/delete tasks)
+│       └── cli.py          # argparse CLI entry point
+└── tests/
+    └── test_core.py        # pytest unit tests for core logic
 ```
+
+## Tech Stack
+
+- **Language:** Python 3.11+
+- **CLI framework:** `argparse` (stdlib)
+- **Storage:** JSON file at `~/.tasks.json`
+- **Linter:** `ruff`
+- **Tests:** `pytest`
+- **Build:** `setuptools` / `pyproject.toml`
+
+## Setup
+
+```bash
+pip install -e .
+pip install pytest ruff
+```
+
+## Common Commands
+
+```bash
+# Run tests
+python -m pytest
+
+# Lint
+python -m ruff check src/ tests/
+
+# Auto-fix lint issues
+python -m ruff check --fix src/ tests/
+
+# Use the CLI
+tasks add "Buy milk"
+tasks list
+tasks done 1
+tasks delete 1
+```
+
+## Architecture
+
+The codebase is split into two layers:
+
+- **`core.py`** — pure functions that take an explicit `path` argument. No global state, easy to test.
+- **`cli.py`** — thin argparse wrapper around `core.py`. The `main()` function accepts an optional `argv` list for testability.
 
 ## Development Workflow
 
 ### Branch Strategy
 
 - **Default branch:** `main`
-- **Feature branches:** `claude/<description>-<id>` for AI-driven changes; `feat/<description>` for manual feature work
-- **Never push directly to `main`** — always open a pull request
+- **Feature branches:** `claude/<description>-<id>` for AI-driven changes; `feat/<description>` for manual work
+- Never push directly to `main` — always open a pull request
+
+### Before Every Commit
+
+```bash
+python -m ruff check --fix src/ tests/
+python -m pytest
+```
+
+Both must pass cleanly.
 
 ### Commit Conventions
 
-Use concise, imperative commit messages:
-```
-add user authentication module
-fix null pointer in payment handler
-refactor: extract validation logic into helpers
-```
+Use imperative, lowercase commit messages:
 
-Include a blank line before the session URL when commits are made via Claude Code.
+```
+add due-date field to tasks
+fix complete_task not persisting changes
+refactor: extract _load/_save helpers
+```
 
 ### Pull Requests
 
 - Open as **draft** until ready for review
-- Title: under 70 characters, imperative mood
-- Body: brief summary bullets + a test plan checklist
-
-## Git Operations
-
-```bash
-# Create and switch to a new feature branch
-git checkout -b feat/my-feature
-
-# Push and set upstream
-git push -u origin feat/my-feature
-
-# View branch status
-git log --oneline -10
-git status
-```
-
-## Code Conventions
-
-As the codebase grows, document language/framework-specific conventions here. Typical things to capture:
-
-- **Formatting:** linter/formatter commands (e.g. `npm run lint`, `ruff format .`)
-- **Testing:** how to run the test suite (e.g. `pytest`, `npm test`)
-- **Type checking:** static analysis commands (e.g. `mypy .`, `tsc --noEmit`)
-- **Dependencies:** how to install (e.g. `pip install -r requirements.txt`, `npm ci`)
+- Title: under 70 characters
+- Body: brief bullet summary + test plan checklist
 
 ## AI Assistant Guidelines
 
 ### What to do
 
-- Read this file at the start of every session for current conventions
-- Prefer editing existing files over creating new ones
-- Keep commits atomic and focused on a single change
-- Open a draft PR after every push to a feature branch
-- Update this CLAUDE.md whenever the project structure or conventions change materially
+- Run `pytest` and `ruff check` before reporting a task as done
+- Keep `core.py` and `cli.py` separate — business logic stays in `core.py`
+- Pass `path` explicitly in tests; never rely on `DEFAULT_PATH` in test code
+- Update this file when the structure or conventions change
 
 ### What to avoid
 
-- Do not push to `main` directly
-- Do not add speculative features or abstractions beyond what is asked
+- Do not add dependencies without a clear reason (stdlib-first)
 - Do not add comments that restate what the code already says
-- Do not introduce dependencies without a clear reason
-- Do not commit secrets, credentials, or `.env` files
+- Do not push to `main` directly
+- Do not commit `~/.tasks.json` or any other data files (covered by `.gitignore`)
 
 ### Security
 
-- Validate inputs at system boundaries (user input, external APIs)
-- Never expose credentials in code or commit history
-- Follow OWASP top-10 guidance when building web-facing features
-
-## Updating This File
-
-When the project evolves, update this file to reflect:
-1. New top-level directories and their purpose
-2. The tech stack (language, framework, database)
-3. How to run, build, test, and lint the project
-4. Any domain-specific conventions or gotchas
-
-Keep this file concise — it is read at the start of every AI session, so brevity aids clarity.
+- The CLI only reads/writes a local JSON file — no network, no user-supplied shell commands
+- Validate external inputs at system boundaries if the project ever gains network access
